@@ -1,41 +1,45 @@
 name: generate animation
 
 on:
-  # run automatically every 24 hours
+  # run automatically every 6 hours
   schedule:
-    - cron: "0 */6 * * *" 
-  
+    - cron: "0 */6 * * *"
+
   # allows to manually run the job at any time
   workflow_dispatch:
-  
-  # run on every push on the master branch
+
+  # run on every push on the main branch
   push:
     branches:
-    - master
-    
-  
+      - main
 
 jobs:
   generate:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    
+
     steps:
+      # needed for scripts/banner.mjs
+      - uses: actions/checkout@v4
+
       # generates a snake game from a github user (<github_user_name>) contributions graph, output a svg animation at <svg_out_path>
       - name: generate github-contribution-grid-snake.svg
         uses: Platane/snk/svg-only@v3
         with:
           github_user_name: ${{ github.repository_owner }}
           outputs: |
-            dist/github-contribution-grid-snake.svg
-            dist/github-contribution-grid-snake-dark.svg?palette=github-dark
+            dist/github-contribution-grid-snake.svg?color_snake=#17181a&color_dots=#f2f0ea,#fbeaa0,#f5d033,#d9ae1b,#a67c00
+            dist/github-contribution-grid-snake-dark.svg?palette=github-dark&color_snake=#e8e6df&color_dots=#171a20,#4a3f12,#7d6a17,#b8981c,#f2cc2f
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          
-          
+
+      # draws the intro, the keycaps and the lemon from the Monkeytype and TypeRacer public APIs
+      - name: generate banner
+        run: node scripts/banner.mjs dist
+
       # push the content of <build_dir> to a branch
       # the content will be available at https://raw.githubusercontent.com/<github_user>/<repository>/<target_branch>/<file> , or as github page
-      - name: push github-contribution-grid-snake.svg to the output branch
+      - name: push the generated svgs to the output branch
         uses: crazy-max/ghaction-github-pages@v3.1.0
         with:
           target_branch: output
